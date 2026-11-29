@@ -3402,7 +3402,7 @@ client/overlay/Client.swf	9ad1eabb270b8570628fb7f120cebecbb14ace77bceb4cf3aa0315
 client/overlay/config/ServerR.xml	8255cc4df83c532613d30800715ac679fb658d7f69e9998010096f002d6769a4	644	root:kose-seer
 client/overlay/config/doorConfig.xml	77fd7035cb57e928c1e672891d64ade1746d45f61023ea0568dc7ee7be1b4e10	644	root:kose-seer
 client/overlay/dll/GroupFightDLL.swf	481fab3a2a4e11ccfeeab2cdc73ef4b0b4af643f6b1382dc982ca93c4e6bf233	644	root:kose-seer
-client/overlay/dll/NieoCore.swf	a4c616a884a6daf2855e30135dabf90a340f05c2e146b8105b9600ffb67ee6d5	644	root:kose-seer
+client/overlay/dll/NieoCore.swf	607f66c78f688ae78009b8adc47171651b5ab70eec58bf9c703c48b20ce0ba69	644	root:kose-seer
 client/overlay/guide/guide-app.js	07a5717e63cc555a49b25b5d74bfe65a814da3bc044632976570ed05e6639c22	644	root:kose-seer
 client/overlay/guide/guide-data.js	05ef86e453242d52a3f3f1ce243c13d53c844e1c9f744841b7889e2cb3f6d89b	644	root:kose-seer
 client/overlay/guide/img/maps/10.jpg	e8bd393916722f36b4cc1ebf3b7199da451ceb4dfb05522819e09483e8394dce	644	root:kose-seer
