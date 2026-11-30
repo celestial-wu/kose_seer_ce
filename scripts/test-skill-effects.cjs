@@ -18,6 +18,8 @@ const {BattleInitService} = load('GameServer/Game/Battle/services/BattleInitServ
 const {BattleTurnService} = load('GameServer/Game/Battle/services/BattleTurnService');
 const {BattleTurnExecutor} = load('GameServer/Game/Battle/BattleTurnExecutor');
 const {BattleEffectIntegration} = load('GameServer/Game/Battle/BattleEffectIntegration');
+const {BattleManager} = load('GameServer/Game/Battle/BattleManager');
+const {PacketNoteUseSkill} = load('GameServer/Server/Packet/Send/Battle/PacketNoteUseSkill');
 const {SkillEffectRuntime} = load('GameServer/Game/Battle/SkillEffectRuntime');
 const Puni = load('GameServer/Game/Battle/PuniSealBattle');
 const {BattleType} = load('shared/models/BattleModel');
@@ -343,6 +345,48 @@ const stripped = (b, id) => { const s = b.skills.get(id); b.skills.set(id, {...s
     assert.equal(b.player.battleLevels[4], 1, 'speed +1 from effect 4 only');
   }
   ok('Multi-effect skills split arguments by official counts');
+
+  // 先手强化、后手消强时，回合包同时保留出手时和结算后的能力等级。
+  {
+    const FLOWER_SHIELD = 20503;
+    const neutral = [0, 0, 0, 0, 0, 0];
+    for (const [dispel, foePet] of [[10163, 69], [10714, 261]]) {
+      const b = await battle([FLOWER_SHIELD], [dispel], {foePet});
+      b.player.battleLevels[0] = -1;
+      const {r, foe} = turn(b, FLOWER_SHIELD, dispel);
+      const afterBoost = [-1, 1, 0, 1, 0, 0];
+      const afterDispel = [-1, 0, 0, 0, 0, 0];
+      assert.equal(r.firstAttack.skillId, FLOWER_SHIELD);
+      assert.equal(foe.missed, false);
+      assert.deepEqual(r.firstActionBattleLv, [afterBoost, neutral]);
+      assert.deepEqual([...b.player.battleLevels], afterDispel);
+      const {firstAttack, secondAttack} = BattleManager.prototype.BuildAttackValuePair.call({_currentBattle: b}, r, b.userId, 0);
+      assert.deepEqual([...firstAttack.battleLv], afterDispel);
+      const legacy = new PacketNoteUseSkill(firstAttack, secondAttack).serialize();
+      const packet = new PacketNoteUseSkill(firstAttack, secondAttack, 'kose', r.firstActionBattleLv).serialize();
+      assert.deepEqual(packet.subarray(0, legacy.length), legacy);
+      const frame = packet.subarray(legacy.length);
+      assert.equal(frame.length, 13);
+      assert.equal(frame[0], 1);
+      assert.deepEqual([...new Int8Array(frame.subarray(1))], [...afterBoost, ...neutral]);
+      const xin = new PacketNoteUseSkill(firstAttack, secondAttack, 'xin-20261013', r.firstActionBattleLv).serialize();
+      assert.deepEqual(xin, new PacketNoteUseSkill(firstAttack, secondAttack, 'xin-20261013').serialize());
+    }
+
+    const slow = await battle([FLOWER_SHIELD], [10714], {player: {speed: 10}, foe: {speed: 999}, foePet: 261});
+    slow.player.battleLevels[0] = 2;
+    const {r: slowTurn} = turn(slow, FLOWER_SHIELD, 10714);
+    assert.equal(slowTurn.firstAttack.skillId, 10714);
+    assert.deepEqual(slowTurn.firstActionBattleLv, [neutral, neutral]);
+    assert.deepEqual([...slow.player.battleLevels], [0, 1, 0, 1, 0, 0]);
+
+    const missed = await battle([FLOWER_SHIELD], [10714], {foePet: 261});
+    missed.enemy.battleLevels[5] = -6;
+    const {foe} = turn(missed, FLOWER_SHIELD, 10714, 0.95);
+    assert.equal(foe.missed, true);
+    assert.deepEqual([...missed.player.battleLevels], [0, 1, 0, 1, 0, 0]);
+  }
+  ok('Battle packets preserve temporary boosts before 飞翔之光 or 日月皆伤 and retain later or undispelled boosts');
 
   // 道具/换宠后的敌方回合走完整出手流程：睡眠中不能行动
   {

@@ -5,6 +5,7 @@
  * 编译后只取回目标标签，输出里不包含核心库的任何标签。
  */
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
@@ -57,12 +58,25 @@ function longTag(code, payload) {
  * @param tagNames 要取回的 DoABC 标签名；缺省为每个类一个同名标签。整个模块只有一个匿名 DoABC 时传 ['']
  * @returns {bytes, changed} changed 为实际变化的标签名
  */
-function compileClasses(baseBytes, coreBytes, sources, tagNames = Object.keys(sources)) {
-  const workDir = fs.mkdtempSync('/tmp/swf-compile-');
-  const ffdecHome = '/tmp/ffdec-home', flashLibDir = path.join(ffdecHome, '.FFDec/flashlib');
-  fs.mkdirSync(flashLibDir, {recursive: true});
-  const playerglobal = path.join(flashLibDir, 'playerglobal32_0.swc');
-  if (!fs.existsSync(playerglobal)) fs.copyFileSync(path.join(repoRoot, 'work/client-lab/tools/ffdec/flashlib/playerglobal32_0.swc'), playerglobal);
+function compileClasses(baseBytes, coreBytes, sources, tagNames = Object.keys(sources), compiler) {
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swf-compile-'));
+  try {
+    return compileIn(workDir, baseBytes, coreBytes, sources, tagNames, compiler);
+  } finally {
+    fs.rmSync(workDir, {recursive: true, force: true});
+  }
+}
+
+function compileIn(workDir, baseBytes, coreBytes, sources, tagNames, compiler) {
+  const javaArgs = ['-Djava.awt.headless=true', '-Xmx2g'];
+  if (!compiler) {
+    const ffdecHome = '/tmp/ffdec-home', flashLibDir = path.join(ffdecHome, '.FFDec/flashlib');
+    fs.mkdirSync(flashLibDir, {recursive: true});
+    const playerglobal = path.join(flashLibDir, 'playerglobal32_0.swc');
+    if (!fs.existsSync(playerglobal)) fs.copyFileSync(path.join(repoRoot, 'work/client-lab/tools/ffdec/flashlib/playerglobal32_0.swc'), playerglobal);
+    javaArgs.push('-Duser.home=' + ffdecHome);
+    compiler = {java: javaBin, ffdec: ffdecJar};
+  }
   for (const [className, source] of Object.entries(sources)) {
     const file = path.join(workDir, 'import/scripts', className + '.as');
     fs.mkdirSync(path.dirname(file), {recursive: true});
@@ -74,7 +88,7 @@ function compileClasses(baseBytes, coreBytes, sources, tagNames = Object.keys(so
   const inputs = [...movie.tags.slice(0, end), ...declarations, ...movie.tags.slice(end)];
   const inputSwf = path.join(workDir, 'input.swf'), outputSwf = path.join(workDir, 'output.swf');
   fs.writeFileSync(inputSwf, encodeSwf(movie, inputs.map(tag => tag.raw)));
-  execFileSync(javaBin, ['-Duser.home=' + ffdecHome, '-Djava.awt.headless=true', '-Xmx2g', '-jar', ffdecJar, '-onerror', 'abort', '-importScript', inputSwf, outputSwf, path.join(workDir, 'import')], {stdio: ['ignore', 'ignore', 'inherit'], timeout: 300000});
+  execFileSync(compiler.java, [...javaArgs, '-jar', compiler.ffdec, '-onerror', 'abort', '-importScript', inputSwf, outputSwf, path.join(workDir, 'import')], {stdio: ['ignore', 'ignore', 'inherit'], timeout: 300000});
   const compiled = parseSwf(fs.readFileSync(outputSwf));
   assert.equal(compiled.tags.length, inputs.length, 'Tag count changed during FFDec import');
   const targets = new Set(tagNames), changed = [];
@@ -85,7 +99,6 @@ function compileClasses(baseBytes, coreBytes, sources, tagNames = Object.keys(so
     if (!compiled.tags[i].raw.equals(tag.raw)) changed.push(tag.name);
     return compiled.tags[i].raw;
   }));
-  fs.rmSync(workDir, {recursive: true, force: true});
   return {bytes, changed};
 }
 

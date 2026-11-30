@@ -1145,7 +1145,7 @@ class BattleManager extends BaseManager_1.BaseManager {
         await Champion.PersistPP(this);
         if (!isCurrent()) return;
         const { firstAttack, secondAttack } = this.BuildAttackValuePair(result, this.UserID, 0);
-        await this.Player.SendPacket(new Battle_1.PacketNoteUseSkill(firstAttack, secondAttack, this.Player.ClientProtocol));
+        await this.Player.SendPacket(new Battle_1.PacketNoteUseSkill(firstAttack, secondAttack, this.Player.ClientProtocol, result.firstActionBattleLv));
         if (!isCurrent())
             return;
         await this.SendUniverseBossTelegraph(this._currentBattle);

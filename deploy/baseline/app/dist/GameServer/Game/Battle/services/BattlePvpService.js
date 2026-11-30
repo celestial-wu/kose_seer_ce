@@ -246,10 +246,10 @@ class BattlePvpService {
         // 构建攻击结果并发送给双方
         const { firstAttack, secondAttack } = this._buildAttackValuePair(result, player1Id, player2Id);
         if (player1Session?.Player) {
-            await player1Session.Player.SendPacket(new Battle_1.PacketNoteUseSkill(firstAttack, secondAttack, player1Session.Player.ClientProtocol));
+            await player1Session.Player.SendPacket(new Battle_1.PacketNoteUseSkill(firstAttack, secondAttack, player1Session.Player.ClientProtocol, result.firstActionBattleLv));
         }
         if (player2Session?.Player) {
-            await player2Session.Player.SendPacket(new Battle_1.PacketNoteUseSkill(firstAttack, secondAttack, player2Session.Player.ClientProtocol));
+            await player2Session.Player.SendPacket(new Battle_1.PacketNoteUseSkill(firstAttack, secondAttack, player2Session.Player.ClientProtocol, result.firstActionBattleLv));
         }
         // 更新HP记录
         if (player1Session?.Player) {

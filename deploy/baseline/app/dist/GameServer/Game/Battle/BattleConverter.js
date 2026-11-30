@@ -52,6 +52,7 @@ class BattleConverter {
     static ToAttackValue(attack, defaultUserId, defaultHp, defaultMaxHp, defaultStatus, defaultBattleLv, petType, attackerPet // 新增：攻击者精灵信息（用于填充skillList）
     ) {
         const proto = new AttackValueProto_1.AttackValueProto();
+        const finalBattleLv = attackerPet?.battleLevels || attackerPet?.battleLv;
         if (attack) {
             // 构建技能列表（如果有攻击者信息）
             const skillList = [];
@@ -75,7 +76,7 @@ class BattleConverter {
                 .setSkillList(skillList) // 填充技能列表
                 .setIsCrit(attack.isCrit ? 1 : 0)
                 .setStatus(attack.attackerStatus)
-                .setBattleLv(attack.attackerBattleLv)
+                .setBattleLv(finalBattleLv || attack.attackerBattleLv)
                 .setPetType(petType);
         }
         else {
@@ -96,7 +97,7 @@ class BattleConverter {
                 .setState(0)
                 .setIsCrit(0)
                 .setStatus(statusArray)
-                .setBattleLv(defaultBattleLv)
+                .setBattleLv(finalBattleLv || defaultBattleLv)
                 .setPetType(petType);
         }
         return proto;

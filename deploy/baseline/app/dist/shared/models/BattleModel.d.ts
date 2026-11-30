@@ -103,6 +103,7 @@ export interface IAttackResult {
 export interface ITurnResult {
     firstAttack?: IAttackResult;
     secondAttack?: IAttackResult;
+    firstActionBattleLv?: [number[], number[]];
     isOver: boolean;
     winner?: number;
     reason?: number;

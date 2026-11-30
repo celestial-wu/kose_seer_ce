@@ -141,9 +141,15 @@ class BattleTurnExecutor {
         }
         // ==================== 执行攻击 ====================
         const result = { isOver: false };
+        const executeFirst = (attacker, defender, skill, userId, canAct) => {
+            const attack = this.ExecuteAttack(battle, attacker, defender, skill, userId, canAct, true);
+            // 后手可能清除先手刚获得的强化，保留先手出招后的双方等级供客户端播放。
+            result.firstActionBattleLv = [attacker, defender].map(pet => (pet.battleLevels || pet.battleLv || []).slice());
+            return attack;
+        };
         if (pet1First) {
             // pet1（玩家/玩家1）先攻
-            result.firstAttack = this.ExecuteAttack(battle, battle.player, battle.enemy, pet1Skill, battle.userId, pet1CanAct(), true);
+            result.firstAttack = executeFirst(battle.player, battle.enemy, pet1Skill, battle.userId, pet1CanAct());
             if (battle.enemy.hp <= 0) {
                 battle.isOver = true;
                 result.isOver = true;
@@ -162,7 +168,7 @@ class BattleTurnExecutor {
         else {
             // pet2（敌人/玩家2）先攻
             pet2Skill = require("./UniverseBossRules").replacementSkill(battle, pet2Skill, skillConfigs) || this.GetNoActionSkill();
-            result.firstAttack = this.ExecuteAttack(battle, battle.enemy, battle.player, pet2Skill, pet2UserId, pet2CanAct(), true);
+            result.firstAttack = executeFirst(battle.enemy, battle.player, pet2Skill, pet2UserId, pet2CanAct());
             if (battle.player.hp <= 0) {
                 utils_1.Logger.Info(`[BattleTurnExecutor] ${isPvp ? '玩家1' : '玩家'}精灵被击败，等待切换精灵`);
             }
